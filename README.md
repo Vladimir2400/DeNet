@@ -42,7 +42,10 @@ Leaderboard — топ пользователей по поинтам
 
 
 🏗️ Архитектура
+
 Проект следует Clean Architecture принципам с разделением на слои:
+
+```
 HTTP Request
     ↓
 Handler (HTTP обработчик, encode/decode)
@@ -52,7 +55,11 @@ Service (бизнес-логика)
 Repository (доступ к БД)
     ↓
 Database
-Структура папок
+```
+
+### Структура папок
+
+```
 user-rewards-api/
 ├── cmd/server/
 │   └── main.go                 # Точка входа приложения
@@ -87,14 +94,19 @@ user-rewards-api/
 ├── Dockerfile                  # Образ приложения
 ├── go.mod & go.sum            # Зависимости Go
 └── README.md                   # Этот файл
-🚀 Быстрый старт
-Требования
+```
 
-Docker & Docker Compose
-Или: Go 1.24+, PostgreSQL 15+, golang-migrate
+## 🚀 Быстрый старт
 
-Запуск с Docker
-bash# 1. Клонируй репозиторий
+### Требования
+
+- Docker & Docker Compose
+- Или: Go 1.24+, PostgreSQL 15+, golang-migrate
+
+### Запуск с Docker
+
+```bash
+# 1. Клонируй репозиторий
 git clone <repo>
 cd user-rewards-api
 
@@ -102,8 +114,12 @@ cd user-rewards-api
 docker-compose up --build
 
 # Сервер запустится на http://localhost:8080
-Запуск локально (без Docker)
-bash# 1. Установи зависимости
+```
+
+### Запуск локально (без Docker)
+
+```bash
+# 1. Установи зависимости
 go mod download
 
 # 2. Запусти PostgreSQL
@@ -127,33 +143,55 @@ INSERT INTO tasks (type, name, reward) VALUES
 
 # 5. Запусти сервер
 go run cmd/server/main.go
-📡 API Документация
-Авторизация
-Все эндпоинты (кроме /auth/register) требуют JWT токен в заголовке:
+```
+
+## 📡 API Документация
+
+### Авторизация
+
+Все эндпоинты (кроме `/auth/register`) требуют JWT токен в заголовке:
+
+```
 Authorization: Bearer <token>
-Эндпоинты
-1. Регистрация пользователя
-httpPOST /auth/register
+```
+
+### Эндпоинты
+
+#### 1. Регистрация пользователя
+
+```http
+POST /auth/register
 Content-Type: application/json
 
 {
   "name": "vlad",
   "password": "password123"
 }
+```
+
 Ответ (200 Created):
-json{
+
+```json
+{
   "success": true,
   "data": {
     "user_id": 1,
     "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
   }
 }
+```
 
-2. Получить статус пользователя
-httpGET /users/{id}/status
+#### 2. Получить статус пользователя
+
+```http
+GET /users/{id}/status
 Authorization: Bearer <token>
+```
+
 Ответ (200 OK):
-json{
+
+```json
+{
   "success": true,
   "data": {
     "id": 1,
@@ -163,16 +201,23 @@ json{
     "created_at": "2025-11-11 06:33:41.040661 +0000 +0000"
   }
 }
+```
 
-3. Получить leaderboard
-httpGET /users/leaderboard?limit=10
+#### 3. Получить leaderboard
+
+```http
+GET /users/leaderboard?limit=10
 Authorization: Bearer <token>
-Параметры запроса:
+```
 
-limit (опционально, default=10) — количество пользователей в топе
+**Параметры запроса:**
+
+- `limit` (опционально, default=10) — количество пользователей в топе
 
 Ответ (200 OK):
-json{
+
+```json
+{
   "success": true,
   "data": [
     {
@@ -187,59 +232,77 @@ json{
     }
   ]
 }
+```
 
-4. Выполнить задачу
-httpPOST /users/{id}/task/complete
+#### 4. Выполнить задачу
+
+```http
+POST /users/{id}/task/complete
 Authorization: Bearer <token>
 Content-Type: application/json
 
 {
   "task_id": 1
 }
-Возможные ошибки:
+```
 
-task_already_completed — задача уже выполнена
-task_not_found — задача не существует
-user_not_found — пользователь не существует
+**Возможные ошибки:**
+
+- `task_already_completed` — задача уже выполнена
+- `task_not_found` — задача не существует
+- `user_not_found` — пользователь не существует
 
 Ответ (200 OK):
-json{
+
+```json
+{
   "success": true,
   "data": {
     "message": "task completed successfully"
   }
 }
+```
 
-5. Применить реферальный код
-httpPOST /users/{id}/referrer
+#### 5. Применить реферальный код
+
+```http
+POST /users/{id}/referrer
 Authorization: Bearer <token>
 Content-Type: application/json
 
 {
   "referrer_id": 1
 }
-Логика:
+```
 
-Применить можно только один раз на пользователя
-Новый пользователь получает +50 поинтов
-Реферер получает +25 поинтов
+**Логика:**
 
-Возможные ошибки:
+- Применить можно только один раз на пользователя
+- Новый пользователь получает +50 поинтов
+- Реферер получает +25 поинтов
 
-referral_already_set — пользователь уже имеет реферера
-invalid_referrer — реферер не существует
+**Возможные ошибки:**
+
+- `referral_already_set` — пользователь уже имеет реферера
+- `invalid_referrer` — реферер не существует
 
 Ответ (200 OK):
-json{
+
+```json
+{
   "success": true,
   "data": {
     "message": "referral applied successfully"
   }
 }
+```
 
-Обработка ошибок
+### Обработка ошибок
+
 Все ошибки возвращаются в формате:
-json{
+
+```json
+{
   "success": false,
   "error": {
     "type": "task_already_completed",
@@ -247,17 +310,22 @@ json{
     "code": 400
   }
 }
-Коды ошибок:
+```
 
-400 — Bad Request (неверные данные)
-401 — Unauthorized (отсутствует токен или он невалидный)
-404 — Not Found (пользователь/задача не найдена)
-409 — Conflict (пользователь уже существует)
-500 — Internal Server Error
+**Коды ошибок:**
 
-🧪 Примеры тестирования
-С помощью curl
-bash# 1. Регистрация
+- `400` — Bad Request (неверные данные)
+- `401` — Unauthorized (отсутствует токен или он невалидный)
+- `404` — Not Found (пользователь/задача не найдена)
+- `409` — Conflict (пользователь уже существует)
+- `500` — Internal Server Error
+
+## 🧪 Примеры тестирования
+
+### С помощью curl
+
+```bash
+# 1. Регистрация
 TOKEN=$(curl -s -X POST http://localhost:8080/auth/register \
   -H "Content-Type: application/json" \
   -d '{"name":"vlad","password":"pass123"}' | jq -r '.data.token')
@@ -284,56 +352,60 @@ curl -X POST http://localhost:8080/users/1/referrer \
 
 # 6. Попытка доступа без токена (должна быть ошибка 401)
 curl -X GET http://localhost:8080/users/1/status
-С помощью Postman
+```
 
-Импортируй коллекцию (см. ниже) или создай запросы вручную
-Для защищённых эндпоинтов добавь Authorization header
+### С помощью Postman
 
-Переменные Postman:
+1. Импортируй коллекцию (см. ниже) или создай запросы вручную
+2. Для защищённых эндпоинтов добавь Authorization header
 
-{{base_url}} = http://localhost:8080
-{{token}} = токен из ответа регистрации
+**Переменные Postman:**
 
-🔑 Ключевые особенности реализации
-1. JWT аутентификация
+- `{{base_url}}` = `http://localhost:8080`
+- `{{token}}` = токен из ответа регистрации
 
-Используется github.com/golang-jwt/jwt/v5
-HS256 алгоритм подписи
-24-часовой срок действия токена
-Secret key: "your-secret-key-change-this" (⚠️ ВАЖНО: сменить в production)
+## 🔑 Ключевые особенности реализации
 
-2. Хеширование пароля
+### 1. JWT аутентификация
 
-Используется golang.org/x/crypto/bcrypt
-DefaultCost (12 раундов)
-Пароль никогда не хранится в открытом виде
+- Используется `github.com/golang-jwt/jwt/v5`
+- HS256 алгоритм подписи
+- 24-часовой срок действия токена
+- Secret key: `"your-secret-key-change-this"`
 
-3. Работа с БД
+### 2. Хеширование пароля
 
-github.com/jmoiron/sqlx для работы с PostgreSQL
-Параметризованные запросы (защита от SQL injection)
-Context для отмены операций
+- Используется `golang.org/x/crypto/bcrypt`
+- DefaultCost (12 раундов)
+- Пароль никогда не хранится в открытом виде
 
-4. Миграции
+### 3. Работа с БД
 
-golang-migrate/migrate для версионирования БД
-Up/Down файлы для каждой версии
-Автоматический запуск при старте (в Docker)
+- `github.com/jmoiron/sqlx` для работы с PostgreSQL
+- Параметризованные запросы (защита от SQL injection)
+- Context для отмены операций
 
-5. SOLID принципы
+### 4. Миграции
 
-S — каждый слой отвечает за одну задачу
-O — открыто для расширения (Repository интерфейсы)
-L — Liskov substitution (интерфейсы)
-I — Interface segregation (маленькие интерфейсы)
-D — Dependency injection (через конструкторы)
+- `golang-migrate/migrate` для версионирования БД
+- Up/Down файлы для каждой версии
+- Автоматический запуск при старте (в Docker)
 
-🐳 Docker
-docker-compose.yml включает:
+### 5. SOLID принципы
 
-postgres — БД
-migrate — автоматические миграции
-app — само приложение
+- **S** — каждый слой отвечает за одну задачу
+- **O** — открыто для расширения (Repository интерфейсы)
+- **L** — Liskov substitution (интерфейсы)
+- **I** — Interface segregation (маленькие интерфейсы)
+- **D** — Dependency injection (через конструкторы)
+
+## 🐳 Docker
+
+`docker-compose.yml` включает:
+
+- **postgres** — БД
+- **migrate** — автоматические миграции
+- **app** — само приложение
 
 Порты:
 
